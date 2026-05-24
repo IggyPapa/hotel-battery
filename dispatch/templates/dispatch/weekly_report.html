@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Weekly Battery Report</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 20px;
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        h1 {
+            color: #2c3e50;
+        }
+
+        h2 {
+            color: #34495e;
+            margin-top: 40px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin: 24px 0;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .card .label {
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 6px;
+        }
+
+        .card .value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .card .value.green {
+            color: #27ae60;
+        }
+
+        .saving-banner {
+            background: #27ae60;
+            color: white;
+            border-radius: 8px;
+            padding: 24px;
+            text-align: center;
+            margin: 24px 0;
+        }
+
+        .saving-banner .amount {
+            font-size: 48px;
+            font-weight: bold;
+        }
+
+        .saving-banner .label {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            margin-top: 24px;
+        }
+    </style>
+</head>
+
+<body>
+
+    {% if no_data %}
+    <h1>No data available</h1>
+    <p>Run <code>python manage.py load_data</code> and then the dispatch engine first.</p>
+    {% else %}
+
+    <h1>Weekly Battery Report</h1>
+    <p>Limassol Hotel · 200 kWp Solar · 400 kWh / 200 kW Battery · July 2023</p>
+
+    <!-- Saving banner -->
+    <div class="saving-banner">
+        <div class="label">Total weekly saving with battery</div>
+        <div class="amount">€{{ total_saving }}</div>
+        <div class="label">vs €{{ total_cost_no_battery }} without battery → €{{ total_cost }} with battery</div>
+    </div>
+
+    <!-- Summary cards -->
+    <h2>Energy flows</h2>
+    <div class="cards">
+        <div class="card">
+            <div class="label">Total solar produced</div>
+            <div class="value">{{ total_solar_kwh }} kWh</div>
+        </div>
+        <div class="card">
+            <div class="label">Solar curtailed</div>
+            <div class="value">{{ total_curtailed_kwh }} kWh</div>
+        </div>
+        <div class="card">
+            <div class="label">Solar self-consumption</div>
+            <div class="value green">{{ self_consumption_pct }}%</div>
+        </div>
+        <div class="card">
+            <div class="label">Total charged</div>
+            <div class="value">{{ total_charged_kwh }} kWh</div>
+        </div>
+        <div class="card">
+            <div class="label">Total discharged</div>
+            <div class="value">{{ total_discharged_kwh }} kWh</div>
+        </div>
+        <div class="card">
+            <div class="label">Annualised saving (est.)</div>
+            <div class="value green">€{{ total_saving|floatformat:0 }}×52</div>
+        </div>
+    </div>
+
+    <!-- SoC chart -->
+    <h2>Battery state of charge</h2>
+    <div class="chart-container">
+        <canvas id="socChart"></canvas>
+    </div>
+
+    <script>
+        const labels = {{ timestamps| safe }};
+        const socData = {{ soc_values| safe }};
+
+        new Chart(document.getElementById('socChart'), {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'State of Charge (%)',
+                    data: socData,
+                    borderColor: '#3498db',
+                    backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                    borderWidth: 1.5,
+                    pointRadius: 0,
+                    fill: true,
+                }]
+    },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        min: 0,
+                        max: 100,
+                        title: { display: true, text: 'SoC (%)' }
+                    },
+                    x: {
+                        ticks: {
+                            maxTicksLimit: 14,
+                            maxRotation: 45,
+                        }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    </script>
+
+    {% endif %}
+</body>
+
+</html>
